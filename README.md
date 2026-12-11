@@ -92,3 +92,24 @@ node scripts/release-set.mjs verify ../out/R1
 内部值班员可用 `compare` 对比两次已校验的发布交接，清单分别显示同路径公开文件和私有映射的增删与变化。用 `locate` 在交接目录的上级目录按生产文件路径及 SHA-256 找候选版本。同一脚本可出现于多个版本，命令会返回所有匹配交接，供值班员结合故障来源核对。
 
 值班员完成公开站点部署后，可用 `deploy` 登记一份指向该交接目录的发布回执。故障单用 `report` 登记实际部署回执、公开脚本及行列，再用 `resolve` 读取私有调试资料并保存定位结果。用一次独立的发布回执区分同一交接包在两个渠道的运行记录。
+
+### 批量办理发布交班通知
+
+一份交接档案就是一个发布批次，批内的每个公开入口（`index.html` 工作台、`desk.html` 现场简报）各有一条交班通知。通知会固定这个入口的回执、入口页面及其脚本/样式的摘要、签认人和签认时间，接班人不必再逐条猜哪个入口已实投、哪个仍在等。工作台与简报可以同属一张部署回执，也可以分别切换；`switch` 只动列出的入口，`availability` 在切换期分别核对两个入口是否仍能用公开地址打开。
+
+```bash
+node scripts/release-set.mjs switch <值班档案> prod <发布回执> [index.html,desk.html]
+node scripts/release-set.mjs availability <值班档案> [渠道]
+node scripts/release-set.mjs account <值班档案> <账号> <viewer|clerk|supervisor|debug-lead> [index.html,desk.html]
+node scripts/release-set.mjs batch-open <值班档案> <批号> <交接目录> [index.html,desk.html] [--combined]
+node scripts/release-set.mjs batch-continue <值班档案> <批号> [入口] [--late] [--candidate-required]
+node scripts/release-set.mjs candidate-approve <值班档案> <批号> <候选交接目录> <调试负责人账号>
+node scripts/release-set.mjs notice-sign <值班档案> <批号> <入口> <发布回执> [值班主管账号]
+node scripts/release-set.mjs notice-sign-group <值班档案> <批号> <入口:回执,...> [值班主管账号]
+node scripts/release-set.mjs batch-hold <值班档案> <批号>
+node scripts/release-set.mjs notice-claim <值班档案> <批号> <交班岗账号>
+node scripts/release-set.mjs notice-report <值班档案> <故障号> <批号> <入口> <公开脚本> <行> <列> [账号]
+node scripts/release-set.mjs batch-show <值班档案> <批号> [账号]
+```
+
+`batch-open` 默认分批办理：首张通知只给工作台，简报要再 `batch-continue` 出第二张；加 `--combined` 则一次给出两个入口的通知。交接时工作台已入场、简报候选的私有资料迟到时，原简报继续服务：调试负责人用 `candidate-approve` 在本班补齐并核准候选发布，值班主管可以先用 `notice-sign` 只签工作台的生效通知（沿用原简报回执用 `notice-report` 报简报故障），也可以用 `batch-hold` 留置整组通知，等候选核准后用 `notice-sign-group` 给两个入口一起签新的生效依据。已经生效的通知不能替换；迟到材料只能用 `batch-continue --late` 从原批续办，不能重开批号把工作台通知打掉。交班岗用 `notice-claim` 领到本账号最早能领的生效通知，分批时首张只够办工作台，新简报要等第二张或继续沿用原简报；`notice-report` 只按对应入口的生效通知取摘要。给 `batch-show` 或 `resolve` 带上只许查看工作台的账号时，能核对工作台通知与已办故障，但简报通知、简报故障和候选交接目录（私有调试位置）都不会透出。
